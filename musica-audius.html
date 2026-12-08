@@ -52,7 +52,7 @@ h2{font-size:13px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em;
 <audio id="au" preload="none"></audio>
 <script>
 const API="https://api.audius.co/v1",APP="MusicaCata";
-const G=[["","Todo"],["Latin","Latino"],["Hip-Hop/Rap","Hip-Hop"],["Pop","Pop"],["Electronic","Electrónica"],["Rock","Rock"],["R&B/Soul","R&B"]];
+const G=[["","Todo"],["chile","🇨🇱 Chile",["chile","chileno","santiago chile","cueca"]],["latam","🌎 Latinoamérica",["reggaeton","cumbia","bachata","salsa","latino"]],["Latin","Latino"],["Hip-Hop/Rap","Hip-Hop"],["Pop","Pop"],["Electronic","Electrónica"],["Rock","Rock"],["R&B/Soul","R&B"]];
 let genre="",queue=[],idx=-1;
 const $=id=>document.getElementById(id),au=$("au"),list=$("list");
 const msg=t=>{list.innerHTML="";const d=document.createElement("div");d.className="e";d.textContent=t;list.appendChild(d)};
@@ -109,10 +109,19 @@ if("mediaSession"in navigator){
 }
 async function trending(){
   msg("Cargando…");
+  const e=G.find(x=>x[0]===genre)||G[0];
   try{
+    if(e[2]){
+      const rs=await Promise.all(e[2].map(q=>get("/tracks/search",{query:q,limit:20}).catch(()=>[])));
+      const seen=new Set(),all=[];
+      rs.flat().forEach(t=>{if(!seen.has(t.id)){seen.add(t.id);all.push(t)}});
+      all.sort((a,b)=>(b.play_count||0)-(a.play_count||0));
+      render(all.slice(0,30),"Lo más escuchado · "+e[1].replace(/^\S+\s/,""));
+      return;
+    }
     const p={time:"week"};if(genre)p.genre=genre;
     render((await get("/tracks/trending",p)).slice(0,30),"En tendencia esta semana");
-  }catch(e){msg("No se pudo cargar. Revisa tu conexión.")}
+  }catch(err){msg("No se pudo cargar. Revisa tu conexión.")}
 }
 function tabs(){
   const tb=$("tabs");tb.innerHTML="";
