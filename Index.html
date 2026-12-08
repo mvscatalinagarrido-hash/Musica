@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Música</title>
+<style>
+:root{--bg:#fafaf8;--card:#fff;--tx:#1a1a1a;--mu:#6b6b6b;--ac:#e62117;--bd:#e4e4e0}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--card:#1e1e1e;--tx:#f2f2f2;--mu:#9a9a9a;--bd:#2e2e2e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:24px;margin:8px 0 14px}
+form{display:flex;gap:8px}
+input{flex:1;min-width:0;padding:14px 16px;border-radius:999px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:16px}
+button.go{border:0;background:var(--ac);color:#fff;padding:0 18px;border-radius:999px;font-size:15px}
+#player{position:sticky;top:0;z-index:5;margin:14px 0;display:none;background:#000;border-radius:10px;overflow:hidden}
+#player iframe{display:block;width:100%;aspect-ratio:16/9;border:0}
+.row{display:flex;align-items:center;gap:12px;padding:8px 0;cursor:pointer}
+.row img{width:96px;height:54px;object-fit:cover;border-radius:6px;flex:none;background:var(--bd)}
+.t{font-weight:600;font-size:14px}.s{color:var(--mu);font-size:13px;margin-top:2px}
+.e{color:var(--mu);text-align:center;padding:40px 0}
+.tabs{display:flex;gap:8px;margin:14px 0 4px;overflow-x:auto}
+.tabs button{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:9px 14px;border-radius:999px;font-size:14px;white-space:nowrap}
+.tabs button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+h2{font-size:13px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em;margin:16px 0 4px}
+.n{width:24px;text-align:center;color:var(--mu);font-weight:700;flex:none}
+</style>
+</head>
+<body>
+<main>
+<h1>🎵 Música</h1>
+<form id="f"><input id="q" type="search" placeholder="Canción o artista" autocomplete="off"><button class="go">Buscar</button></form>
+<div id="player"><iframe id="fr" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+<div id="out"></div>
+</main>
+<script>
+const KEY="AIzaSyDMFVQ_VQ7V_SlGErVPQpZ-JBVmd0cmebc";
+const API="https://www.googleapis.com/youtube/v3/";
+const f=document.getElementById("f"),q=document.getElementById("q"),out=document.getElementById("out"),pl=document.getElementById("player"),fr=document.getElementById("fr");
+const msg=t=>{out.innerHTML="";const d=document.createElement("div");d.className="e";d.textContent=t;out.appendChild(d)};
+const dec=s=>{const t=document.createElement("textarea");t.innerHTML=s;return t.value};
+function play(id){fr.src=`https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1`;pl.style.display="block";window.scrollTo({top:0,behavior:"smooth"})}
+function row(it,id,num){
+  const r=document.createElement("div");r.className="row";
+  if(num){const n=document.createElement("div");n.className="n";n.textContent=num;r.appendChild(n)}
+  const im=document.createElement("img");im.src=it.snippet.thumbnails.medium.url;im.alt="";
+  const w=document.createElement("div");
+  const t=document.createElement("div");t.className="t";t.textContent=dec(it.snippet.title);
+  const s=document.createElement("div");s.className="s";s.textContent=dec(it.snippet.channelTitle);
+  w.append(t,s);r.append(im,w);r.onclick=()=>play(id);return r;
+}
+f.onsubmit=async e=>{
+  e.preventDefault();
+  const term=q.value.trim();
+  if(!term){home();return}
+  msg("Buscando…");
+  try{
+    const d=await (await fetch(`${API}search?part=snippet&type=video&videoCategoryId=10&maxResults=20&q=${encodeURIComponent(term)}&key=${KEY}`)).json();
+    if(d.error){msg("Error: "+d.error.message);return}
+    if(!d.items.length){msg("Sin resultados");return}
+    out.innerHTML="";
+    d.items.forEach(it=>out.appendChild(row(it,it.id.videoId)));
+  }catch(err){msg("No se pudo buscar. Revisa tu conexión.")}
+};
+const R=[["CL","Chile"],["MX","México"],["AR","Argentina"],["CO","Colombia"],["PE","Perú"],["US","EE. UU."]];
+let reg="CL";const cache={};
+async function home(){
+  out.innerHTML="";
+  const tb=document.createElement("div");tb.className="tabs";
+  R.forEach(([k,l])=>{
+    const b=document.createElement("button");b.textContent=l;if(k===reg)b.className="on";
+    b.onclick=()=>{reg=k;home()};tb.appendChild(b);
+  });
+  out.appendChild(tb);
+  const h=document.createElement("h2");h.textContent="En tendencia";out.appendChild(h);
+  const box=document.createElement("div");out.appendChild(box);
+  box.innerHTML='<div class="e">Cargando…</div>';
+  try{
+    if(!cache[reg]){
+      const d=await (await fetch(`${API}videos?part=snippet&chart=mostPopular&videoCategoryId=10&regionCode=${reg}&maxResults=25&key=${KEY}`)).json();
+      if(d.error){box.innerHTML="";const e=document.createElement("div");e.className="e";e.textContent="Error: "+d.error.message;box.appendChild(e);return}
+      cache[reg]=d.items;
+    }
+    box.innerHTML="";
+    if(!cache[reg].length){box.innerHTML='<div class="e">No hay tendencias ahora</div>';return}
+    cache[reg].forEach((it,i)=>box.appendChild(row(it,it.id,i+1)));
+  }catch(err){box.innerHTML='<div class="e">No se pudo cargar. Revisa tu conexión.</div>'}
+}
+home();
+</script>
+</body>
+</html>
