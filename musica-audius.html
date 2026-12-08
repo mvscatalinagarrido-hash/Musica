@@ -31,6 +31,7 @@ h2{font-size:13px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em;
 .ctl button{border:0;background:none;color:var(--tx);font-size:22px;padding:6px 8px}
 .ctl .pp{background:var(--ac);color:#fff;border-radius:50%;width:44px;height:44px;padding:0}
 #sk{width:100%;margin:8px 0 0;accent-color:var(--ac)}
+.tm{display:flex;justify-content:space-between;font-size:12px;color:var(--mu)}
 </style>
 </head>
 <body>
@@ -46,6 +47,7 @@ h2{font-size:13px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em;
 <div class="top"><img id="bc" class="cv" alt=""><div class="info"><div class="t" id="bt"></div><div class="s" id="ba"></div></div>
 <div class="ctl"><button id="pv">⏮</button><button id="pp" class="pp">▶</button><button id="nx">⏭</button></div></div>
 <input type="range" id="sk" min="0" max="100" value="0" step="0.1">
+<div class="tm"><span id="t1">0:00</span><span id="t2">0:00</span></div>
 </div></div>
 <audio id="au" preload="none"></audio>
 <script>
@@ -60,6 +62,7 @@ async function get(path,params){
   const r=await fetch(u);if(!r.ok)throw new Error(r.status);
   return (await r.json()).data;
 }
+function fmt(s){s=Math.floor(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=String(s%60).padStart(2,"0");return h?`${h}:${String(m).padStart(2,"0")}:${c}`:`${m}:${c}`}
 function art(t,s){return t.artwork&&(t.artwork[s]||t.artwork["150x150"]||t.artwork["480x480"])||""}
 function render(tracks,title){
   queue=tracks.filter(t=>t.is_streamable!==false);
@@ -70,7 +73,7 @@ function render(tracks,title){
     const im=document.createElement("img");im.src=art(t,"150x150");im.alt="";
     const w=document.createElement("div");
     const a=document.createElement("div");a.className="t";a.textContent=t.title;
-    const b=document.createElement("div");b.className="s";b.textContent=t.user&&t.user.name||"";
+    const b=document.createElement("div");b.className="s";b.textContent=(t.user&&t.user.name||"")+(t.duration?" · "+fmt(t.duration):"");
     w.append(a,b);r.append(im,w);r.onclick=()=>play(i);list.appendChild(r);
   });
 }
@@ -95,7 +98,7 @@ au.onplay=()=>{$("pp").textContent="⏸";if("mediaSession"in navigator)navigator
 au.onpause=()=>{$("pp").textContent="▶";if("mediaSession"in navigator)navigator.mediaSession.playbackState="paused"};
 au.onended=next;
 au.onerror=()=>{if(queue.length>1)next()};
-au.ontimeupdate=()=>{if(au.duration)$("sk").value=au.currentTime/au.duration*100};
+au.ontimeupdate=()=>{if(au.duration)$("sk").value=au.currentTime/au.duration*100;$("t1").textContent=fmt(au.currentTime);$("t2").textContent=fmt(au.duration)};
 $("sk").oninput=e=>{if(au.duration)au.currentTime=e.target.value/100*au.duration};
 if("mediaSession"in navigator){
   const m=navigator.mediaSession;
